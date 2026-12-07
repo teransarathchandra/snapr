@@ -21,7 +21,7 @@
     <Using Remove="System.Drawing" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="NAudio" Version="3.3.0" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
     <ProjectReference Include="..\Snapr.Core\Snapr.Core.csproj" />
   </ItemGroup>
 </Project>

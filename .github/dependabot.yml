@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # NAudio 3 obsoletes the WASAPI classes the recorder uses; migrate in its own change
+      - dependency-name: NAudio
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
