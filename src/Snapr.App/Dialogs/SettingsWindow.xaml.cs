@@ -34,6 +34,7 @@ public partial class SettingsWindow : Window
         Icon = AppIcon.Render(64);
         var s = app.Settings;
         StartupCheck.IsChecked = ReadStartup();
+        UpdateCheckBox.IsChecked = s.CheckForUpdates;
         ImageHotkey.Text = s.Hotkeys.ImageCapture;
         ImageAltHotkey.Text = s.Hotkeys.ImageCaptureAlt;
         VideoHotkey.Text = s.Hotkeys.VideoCapture;
@@ -355,6 +356,7 @@ public partial class SettingsWindow : Window
         _app.UpdateSettings(_app.Settings with
         {
             Hotkeys = new HotkeySettings(ImageHotkey.Text, VideoHotkey.Text, ScrollHotkey.Text, RepeatHotkey.Text, PauseHotkey.Text, PanoHotkey.Text, ImageAltHotkey.Text),
+            CheckForUpdates = UpdateCheckBox.IsChecked == true,
             CaptureDelaySeconds = (int)DelaySlider.Value,
             IncludeCursor = CursorCheck.IsChecked == true,
             ExportFormat = JpgRadio.IsChecked == true ? "jpg" : "png",

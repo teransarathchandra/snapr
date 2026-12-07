@@ -45,52 +45,10 @@ public sealed class ShareServiceTests : IDisposable
         Assert.Null(SecretStore.Unprotect(null));
     }
 
-    sealed class Server : IDisposable
-    {
-        public HttpListener Listener = new();
-        public string Url;
-        public Task<(System.Collections.Specialized.NameValueCollection Headers, byte[] Body)>? Served;
-
-        public Server()
-        {
-            var l = new TcpListener(IPAddress.Loopback, 0);
-            l.Start();
-            var port = ((IPEndPoint)l.LocalEndpoint).Port;
-            l.Stop();
-            Url = $"http://localhost:{port}/";
-            Listener.Prefixes.Add(Url);
-            Listener.Start();
-        }
-
-        /// <summary>Serves one request; a null body never answers.</summary>
-        public void ServeOnce(int status, string? body, string? location = null) => Served = Task.Run(async () =>
-        {
-            var ctx = await Listener.GetContextAsync();
-            using var ms = new MemoryStream();
-            await ctx.Request.InputStream.CopyToAsync(ms);
-            var seen = (ctx.Request.Headers, ms.ToArray());
-            if (body is null) { await Task.Delay(3000); return seen; }
-            ctx.Response.StatusCode = status;
-            if (location is not null) ctx.Response.RedirectLocation = location;
-            var b = Encoding.UTF8.GetBytes(body);
-            await ctx.Response.OutputStream.WriteAsync(b);
-            ctx.Response.Close();
-            return seen;
-        });
-
-        public void Dispose() => Listener.Close();
-    }
-
-    static Server? TryServer()
-    {
-        try { return new Server(); }
-        catch (HttpListenerException) { return null; } // no URL ACL: skip
-    }
-
     [Fact]
     public async Task Upload_WholeBody_SendsMultipartAndHeader()
     {
-        using var s = TryServer();
+        using var s = TestServer.TryStart();
         if (s is null) return;
         s.ServeOnce(200, "https://i.example/x.png");
         var u = new UploadSettings(s.Url, "file", "X-Token", SecretStore.Protect("t1"));
@@ -106,7 +64,7 @@ public sealed class ShareServiceTests : IDisposable
     [Fact]
     public async Task Upload_JsonField_ReturnsLink()
     {
-        using var s = TryServer();
+        using var s = TestServer.TryStart();
         if (s is null) return;
         s.ServeOnce(200, """{"data":{"link":"https://i.example/y.png"}}""");
         var u = new UploadSettings(s.Url, LinkMode: UploadLinkMode.JsonField, JsonPath: "data.link");
@@ -116,7 +74,7 @@ public sealed class ShareServiceTests : IDisposable
     [Fact]
     public async Task Upload_ServerError_Throws()
     {
-        using var s = TryServer();
+        using var s = TestServer.TryStart();
         if (s is null) return;
         s.ServeOnce(500, "boom");
         var ex = await Assert.ThrowsAsync<ShareException>(() => new ShareService().UploadAsync(MakeFile(), new UploadSettings(s.Url), default));
@@ -127,7 +85,7 @@ public sealed class ShareServiceTests : IDisposable
     [Fact]
     public async Task Upload_HtmlBody_IsNotALink()
     {
-        using var s = TryServer();
+        using var s = TestServer.TryStart();
         if (s is null) return;
         s.ServeOnce(200, "<html>");
         var ex = await Assert.ThrowsAsync<ShareException>(() => new ShareService().UploadAsync(MakeFile(), new UploadSettings(s.Url), default));
@@ -137,7 +95,7 @@ public sealed class ShareServiceTests : IDisposable
     [Fact]
     public async Task Upload_MissingJsonField_Throws()
     {
-        using var s = TryServer();
+        using var s = TestServer.TryStart();
         if (s is null) return;
         s.ServeOnce(200, """{"other":1}""");
         var u = new UploadSettings(s.Url, LinkMode: UploadLinkMode.JsonField, JsonPath: "data.link");
@@ -148,7 +106,7 @@ public sealed class ShareServiceTests : IDisposable
     [Fact]
     public async Task Upload_Timeout_Throws()
     {
-        using var s = TryServer();
+        using var s = TestServer.TryStart();
         if (s is null) return;
         s.ServeOnce(200, null);
         var ex = await Assert.ThrowsAsync<ShareException>(() => new ShareService(TimeSpan.FromMilliseconds(300)).UploadAsync(MakeFile(), new UploadSettings(s.Url), default));
@@ -167,7 +125,7 @@ public sealed class ShareServiceTests : IDisposable
     [Fact]
     public async Task Upload_Redirect_IsNotFollowed()
     {
-        using var s = TryServer();
+        using var s = TestServer.TryStart();
         if (s is null) return;
         s.ServeOnce(302, "", "http://localhost:1/elsewhere");
         var ex = await Assert.ThrowsAsync<ShareException>(() => new ShareService().UploadAsync(MakeFile(), new UploadSettings(s.Url), default));
@@ -177,7 +135,7 @@ public sealed class ShareServiceTests : IDisposable
     [Fact]
     public async Task Upload_CallerCancel_RethrowsCancellation()
     {
-        using var s = TryServer();
+        using var s = TestServer.TryStart();
         if (s is null) return;
         s.ServeOnce(200, null);
         using var cts = new CancellationTokenSource(200);

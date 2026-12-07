@@ -1,10 +1,12 @@
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using Snapr.App.Capture;
 using Snapr.App.Services;
 using Snapr.Core;
 using Snapr.Core.Settings;
+using Snapr.Core.Updates;
 
 namespace Snapr.App;
 
@@ -13,6 +15,7 @@ public sealed partial class AppController : IDisposable
 {
     readonly HotkeyService _hotkeys = new();
     readonly TrayService _tray;
+    readonly UpdateService _updates;
     AppSettings _settings;
     bool _disposed;
 
@@ -23,6 +26,15 @@ public sealed partial class AppController : IDisposable
         RegisterHotkeys();
         RefreshStartupEntry();
         _tray.SetPresets(_settings.Presets);
+        var version = typeof(AppController).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
+        _updates = new UpdateService(version, OnUpdateResult, UpdateState.DefaultPath);
+        _updates.SetEnabled(_settings.CheckForUpdates);
+    }
+
+    void OnUpdateResult(LatestRelease? r, bool announce)
+    {
+        _tray.SetUpdate(r);
+        if (announce && r is not null) _tray.NotifyUpdate(r);
     }
 
     /// <summary>While Start with Windows is on, keep the Run value pointing at this exe (moved or other copy). Never blocks startup.</summary>
@@ -54,6 +66,7 @@ public sealed partial class AppController : IDisposable
         TrySaveSettings();
         RegisterHotkeys();
         _tray.SetPresets(_settings.Presets);
+        _updates.SetEnabled(_settings.CheckForUpdates);
     }
 
     public void SaveLastTool(ToolKind tool)
@@ -114,6 +127,7 @@ public sealed partial class AppController : IDisposable
         if (_disposed) return;
         _disposed = true;
         _hotkeys.Dispose();
+        _updates.Dispose();
         _tray.Dispose();
     }
 }

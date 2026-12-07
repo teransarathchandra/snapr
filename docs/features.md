@@ -58,6 +58,7 @@ Snapr makes a 1920×1080 MP4. Each picture is centred on a dark background and i
 | Captures | `Pictures\Snapr\yyyy-MM\*.snapr` |
 | Videos | `Videos\Snapr\*.mp4` |
 | Settings | `%APPDATA%\Snapr\settings.json` |
+| Update check state | `%APPDATA%\Snapr\update-check.json` |
 | Logs | `%APPDATA%\Snapr\logs\` |
 
 A `.snapr` file is a ZIP with `document.json`, `base.png` (the original pixels) and `thumbnail.png`. Open one from the command line with `Snapr.exe --open file.snapr` (works for `.snagx` too).
@@ -66,6 +67,7 @@ A `.snapr` file is a ZIP with `document.json`, `base.png` (the original pixels) 
 
 - **Start with Windows**: turn on in Settings → General. It is on after the MSI install and off for the portable `Snapr.exe`. Installing a newer MSI keeps your choice.
 - **Installer**: `Snapr.msi` installs per user with no admin rights, adds a Start Menu entry and uninstalls from Windows Settings. Uninstalling keeps your settings and captures. The portable `Snapr.exe` is still available.
+- **Update check**: once a day Snapr asks GitHub (api.github.com) for the latest release. A newer one shows a tray pop-up once and an "Update available" item in the tray menu; both open the release page. Nothing is downloaded or installed, and only Snapr's version is sent. This is the only request Snapr makes without you asking. Turn it off in Settings → General.
 
 ## Shortcuts
 

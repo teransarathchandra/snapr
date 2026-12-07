@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Added
 
 - Video from images: turn selected captures into a 1080p MP4 walkthrough with an optional voice clip per step.
+- Update check: once a day Snapr looks for a newer release on GitHub and links to it from the tray (turn it off in Settings).
 
 ## [0.3.0] - 2026-11-16
 

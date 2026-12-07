@@ -27,4 +27,5 @@ public sealed record AppSettings
     public WebcamSettings Webcam { get; init; } = new();
     public ShareSettings Share { get; init; } = new();
     public RecordingEffects Effects { get; init; } = new();
+    public bool CheckForUpdates { get; init; } = true;
 }

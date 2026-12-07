@@ -68,6 +68,7 @@ Turn a busy screenshot into clean wireframe shapes, ready for docs and slides.
 | 🗂️ **Library** | Every capture saved, searchable and taggable |
 | 📤 **Export** | PNG, JPG, GIF, BMP, PDF or print. Opens Snagit `.snagx` files too |
 | 🔗 **Share** | Copy to a share folder, upload to your own endpoint, or use Windows Share |
+| 🔔 **Update check** | Once a day, asks GitHub for a newer release and links to it. Turn it off in Settings |
 
 The full list is in [docs/features.md](docs/features.md).
 

@@ -12,6 +12,7 @@
     <StackPanel Margin="24,8,24,12">
     <TextBlock Text="GENERAL" Style="{StaticResource SectionHeader}"/>
     <CheckBox x:Name="StartupCheck" Content="Start Snapr with Windows"/>
+    <CheckBox x:Name="UpdateCheckBox" Content="Check for updates once a day" Margin="0,6,0,0"/>
 
     <TextBlock Text="HOTKEYS" Style="{StaticResource SectionHeader}"/>
     <TextBlock Text="Click a box and press the new key combination. Backspace clears it (no hotkey)." Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,8"/>

@@ -198,4 +198,18 @@ public sealed class SettingsTests : IDisposable
         SettingsStore.Save(s, PathOf("a6.json"));
         Assert.Equal("Alt+F12", SettingsStore.Load(PathOf("a6.json")).Hotkeys.ImageCaptureAlt);
     }
+
+    [Fact]
+    public void Update_check_defaults_on_for_old_files()
+    {
+        File.WriteAllText(PathOf("old.json"), """{"jpgQuality":80}""");
+        Assert.True(SettingsStore.Load(PathOf("old.json")).CheckForUpdates);
+    }
+
+    [Fact]
+    public void Update_check_off_round_trips()
+    {
+        SettingsStore.Save(new AppSettings { CheckForUpdates = false }, PathOf("off.json"));
+        Assert.False(SettingsStore.Load(PathOf("off.json")).CheckForUpdates);
+    }
 }
