@@ -23,6 +23,7 @@ public partial class App : Application
             return;
         }
         _ = Task.Run(() => Snapr.Core.Output.ShareTemp.Clean(Path.GetTempPath(), DateTime.UtcNow, TimeSpan.FromMinutes(10)));
+        _ = Task.Run(() => Snapr.Core.Output.ShareTemp.Clean(Path.GetTempPath(), DateTime.UtcNow, TimeSpan.FromDays(1), Snapr.Core.Video.Walkthrough.TempPrefix));
         DispatcherUnhandledException += OnUiException;
         AppDomain.CurrentDomain.UnhandledException += (_, a) => Log.Write("Unhandled exception (AppDomain)", a.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, a) => { Log.Write("Unobserved task exception", a.Exception); a.SetObserved(); };

@@ -64,6 +64,7 @@ Turn a busy screenshot into clean wireframe shapes, ready for docs and slides.
 | 🎬 **Record** | MP4 with system audio, microphone and a webcam bubble |
 | 🖱️ **Click and key effects** | Highlight the cursor, show clicks and keyboard shortcuts in recordings (never what you type) |
 | ✂️ **Trim and GIF** | Cut videos, annotate them and save MP4 or animated GIF |
+| 🎞️ **Video from images** | Pick captures in the Library, record a voice clip per step, get a 1080p MP4 walkthrough |
 | 🗂️ **Library** | Every capture saved, searchable and taggable |
 | 📤 **Export** | PNG, JPG, GIF, BMP, PDF or print. Opens Snagit `.snagx` files too |
 | 🔗 **Share** | Copy to a share folder, upload to your own endpoint, or use Windows Share |

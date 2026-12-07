@@ -44,6 +44,9 @@ public static class CapturePaths
     public static string NewVideoPath(string root, DateTime now) =>
         Unique(root, $"Snapr_{now:yyyyMMdd_HHmmss}", ".mp4");
 
+    public static string NewWalkthroughPath(string root, DateTime now) =>
+        Unique(root, $"Snapr_Walkthrough_{now:yyyyMMdd_HHmmss}", ".mp4");
+
     static string Unique(string dir, string stem, string ext)
     {
         var path = Path.Combine(dir, stem + ext);

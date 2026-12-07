@@ -1,16 +1,16 @@
 namespace Snapr.Core.Output;
 
-/// <summary>Leftover share temp folders from earlier runs (spec parity 20 §3.6).</summary>
+/// <summary>Leftover temp folders (share or walkthrough) from earlier runs (spec parity 20 §3.6).</summary>
 public static class ShareTemp
 {
     public const string Prefix = "snapr-share-";
 
-    public static int Clean(string tempRoot, DateTime nowUtc, TimeSpan maxAge)
+    public static int Clean(string tempRoot, DateTime nowUtc, TimeSpan maxAge, string prefix = Prefix)
     {
         var deleted = 0;
         try
         {
-            foreach (var dir in Directory.EnumerateDirectories(tempRoot, Prefix + "*"))
+            foreach (var dir in Directory.EnumerateDirectories(tempRoot, prefix + "*"))
             {
                 try
                 {

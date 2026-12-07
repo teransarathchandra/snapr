@@ -1,6 +1,6 @@
 # Features
 
-[Capture](#capture) · [Edit](#edit) · [Video](#video) · [Library and files](#library-and-files) · [Install and startup](#install-and-startup) · [Shortcuts](#shortcuts) · [Troubleshooting](#troubleshooting)
+[Capture](#capture) · [Edit](#edit) · [Video](#video) · [Video from images](#video-from-images) · [Library and files](#library-and-files) · [Install and startup](#install-and-startup) · [Shortcuts](#shortcuts) · [Troubleshooting](#troubleshooting)
 
 ## Capture
 
@@ -36,6 +36,18 @@
 - **Webcam bubble**: turn on "Show webcam while recording" in Settings; drag it anywhere inside the area, or hide it from the recording bar.
 - **Trim and make GIFs**: trim the start and end, remove parts from the middle, and save a new MP4 or an animated GIF.
 - **Annotate videos**: pause, click **Annotate** and draw on the frame. Each annotation shows for 3 s; drag its bar on the Objects track to retime it. Edits are kept next to the video (`clip.mp4.snapr-edit.json`) and drawn into the saved MP4 or GIF.
+
+## Video from images
+
+Turn screenshots into a walkthrough video.
+
+1. In the Library, select at least 2 pictures (videos in the selection are skipped).
+2. Click **Make video…** on the toolbar, or right-click the selection and choose **Make video…**.
+3. For each step, set the **duration** (1–60 s, default 3) and, optionally, record a **voice clip** with **Rec**. Play it back with **▶**, delete it with **×**, and reorder steps with **↑** and **↓**.
+4. **Crossfade between steps** is on by default, so pictures fade into each other. Untick it for hard cuts.
+5. Click **Create video**. Voice clips use the microphone chosen in Settings → Video.
+
+Snapr makes a 1920×1080 MP4. Each picture is centred on a dark background and is never stretched or enlarged. The file is saved as `Snapr_Walkthrough_….mp4` in the videos folder, and Snapr opens it in the video editor. Needs [ffmpeg](https://ffmpeg.org/download.html).
 
 ## Library and files
 

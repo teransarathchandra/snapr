@@ -11,7 +11,9 @@ using Microsoft.VisualBasic.FileIO;
 using Snapr.App.Dialogs;
 using Snapr.App.Rendering;
 using Snapr.App.Services;
+using Snapr.App.Video;
 using Snapr.Core;
+using Snapr.Core.Recording;
 using Snapr.Core.Video;
 using Snapr.App.Platform;
 
@@ -42,6 +44,15 @@ public partial class LibraryWindow : Window
         };
         Loaded += (_, _) => Rescan();
         Activated += (_, _) => { if (IsLoaded) Rescan(); };   // Show() activates before Loaded, which scans
+        Closing += (_, e) =>
+        {
+            // The dialog may veto (discard prompt) or still be winding down an export; keep the Library open until it is gone.
+            if (_makeVideo is { IsLoaded: true } mv)
+            {
+                mv.Close();
+                if (mv.IsLoaded) e.Cancel = true;
+            }
+        };
         Closed += (_, _) =>
         {
             _closed = true;
@@ -187,6 +198,7 @@ public partial class LibraryWindow : Window
         DeleteButton.IsEnabled = sel.Count > 0 && !_scanning;
         TemplateButton.IsEnabled = sel.Count > 0 && sel.All(i => !i.IsVideo && !i.Unreadable);
         TagsButton.IsEnabled = TemplateButton.IsEnabled && !_scanning;
+        MakeVideoButton.IsEnabled = sel.Count >= 2;
         ShareButton.IsEnabled = sel is [{ Unreadable: false }];
     }
 
@@ -196,9 +208,10 @@ public partial class LibraryWindow : Window
         items[0].IsEnabled = OpenButton.IsEnabled;
         items[1].IsEnabled = TagsButton.IsEnabled;
         items[2].IsEnabled = TemplateButton.IsEnabled;
-        items[3].IsEnabled = ShareButton.IsEnabled;
-        items[4].IsEnabled = FolderButton.IsEnabled;
-        items[5].IsEnabled = DeleteButton.IsEnabled;
+        items[3].IsEnabled = MakeVideoButton.IsEnabled;
+        items[4].IsEnabled = ShareButton.IsEnabled;
+        items[5].IsEnabled = FolderButton.IsEnabled;
+        items[6].IsEnabled = DeleteButton.IsEnabled;
     }
 
     void Search_TextChanged(object sender, TextChangedEventArgs e)
@@ -272,6 +285,34 @@ public partial class LibraryWindow : Window
         if (sel.Count == 0 || !TemplateButton.IsEnabled) return;
         _app.ShowTemplate(this, sel.Select(i => i.Path).ToArray());
         Rescan();
+    }
+
+    WalkthroughWindow? _makeVideo;
+
+    void MakeVideo_Click(object sender, RoutedEventArgs e)
+    {
+        var sel = Selected;
+        if (sel.Count < 2) return;
+        if (_makeVideo is { IsLoaded: true } open)
+        {
+            if (open.WindowState == WindowState.Minimized) open.WindowState = WindowState.Normal;
+            open.Activate();
+            return;
+        }
+        var order = Tiles.Items.Cast<LibraryTile>().Select((t, i) => (t.Item.Path, i)).ToDictionary(x => x.Path, x => x.i, StringComparer.OrdinalIgnoreCase);
+        var pictures = sel.Where(i => !i.IsVideo && !i.Unreadable).OrderBy(i => order.GetValueOrDefault(i.Path, int.MaxValue)).ToArray();
+        if (pictures.Length < 2)
+        {
+            MessageBox.Show(this, "Pick at least 2 pictures to make a video.", "Make video", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (FfmpegLocator.Find(_app.Settings.FfmpegPath, Environment.GetEnvironmentVariable("PATH")) is not { } ffmpeg)
+        {
+            _app.Notify("ffmpeg needed", "Snapr records video with ffmpeg. Set the path to ffmpeg.exe in Settings.");
+            return;
+        }
+        _makeVideo = new WalkthroughWindow(_app, ffmpeg, pictures, sel.Count(i => i.IsVideo), sel.Count(i => !i.IsVideo && i.Unreadable), Rescan) { Owner = this };
+        _makeVideo.Show();
     }
 
     void ShareFolder_Click(object sender, RoutedEventArgs e) => Share(ShareTarget.Folder);
