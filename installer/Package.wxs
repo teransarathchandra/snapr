@@ -29,14 +29,23 @@
                   ExeCommand="&quot;[System64Folder]taskkill.exe&quot; /f /im Snapr.exe" Return="ignore" />
     <CustomAction Id="AddRunValue" Directory="System64Folder" Execute="deferred" Impersonate="yes" Return="ignore"
                   ExeCommand="&quot;[System64Folder]reg.exe&quot; add HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Snapr /t REG_SZ /d &quot;\&quot;[INSTALLFOLDER]Snapr.exe\&quot;&quot; /f" />
+    <CustomAction Id="AddRunValueRollback" Directory="System64Folder" Execute="rollback" Impersonate="yes" Return="ignore"
+                  ExeCommand="&quot;[System64Folder]reg.exe&quot; delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Snapr /f" />
     <CustomAction Id="RemoveRunValue" Directory="System64Folder" Execute="deferred" Impersonate="yes" Return="ignore"
                   ExeCommand="&quot;[System64Folder]reg.exe&quot; delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Snapr /f" />
     <CustomAction Id="LaunchSnapr" FileRef="SnaprExe" ExeCommand="" Return="asyncNoWait" Impersonate="yes" />
 
+    <!-- Only remove the Run value if it still points at this install, not a portable copy's. -->
+    <Property Id="SNAPRRUN">
+      <RegistrySearch Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="Snapr" Type="raw" />
+    </Property>
+    <SetProperty Id="SNAPRRUNEXPECTED" Value="&quot;[INSTALLFOLDER]Snapr.exe&quot;" Before="RemoveRunValue" Sequence="execute" />
+
     <InstallExecuteSequence>
       <Custom Action="CloseSnapr" Before="InstallValidate" />
+      <Custom Action="AddRunValueRollback" Before="AddRunValue" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED" />
       <Custom Action="AddRunValue" After="InstallFiles" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED" />
-      <Custom Action="RemoveRunValue" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="RemoveRunValue" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND SNAPRRUN ~= SNAPRRUNEXPECTED" />
     </InstallExecuteSequence>
 
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />

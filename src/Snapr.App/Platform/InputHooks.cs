@@ -15,10 +15,12 @@ public sealed class InputHooks : IDisposable
     IntPtr _mouseHook, _keyHook;
     bool _disposed;
     int _movePending, _mx, _my;
+    readonly HashSet<int> _held = new(); // hook thread (the UI thread) only
 
     public event Action<int, int>? Moved;
     public event Action<int, int, MouseButton>? Clicked;
     public event Action<int, KeyMods>? KeyDown;
+    public event Action<int>? KeyHeld; // auto-repeat of a key that is already down
 
     InputHooks(bool mouse, bool keyboard)
     {
@@ -88,9 +90,16 @@ public sealed class InputHooks : IDisposable
             if (nCode >= 0 && (int)wParam is Native.WM_KEYDOWN or Native.WM_SYSKEYDOWN)
             {
                 var vk = Marshal.ReadInt32(lParam); // KBDLLHOOKSTRUCT.vkCode
-                var mods = ReadMods(); // here, at key-down time: the snapshot must not go stale while the UI thread queue drains
-                _dispatcher.BeginInvoke(() => { if (!_disposed) KeyDown?.Invoke(vk, mods); });
+                if (!_held.Add(vk) && Down(vk))   // Down: a release we never saw (Win+L, UAC) must not mute the key for good
+                    _dispatcher.BeginInvoke(() => { if (!_disposed) KeyHeld?.Invoke(vk); });
+                else
+                {
+                    var mods = ReadMods(vk); // here, at key-down time: the snapshot must not go stale while the UI thread queue drains
+                    _dispatcher.BeginInvoke(() => { if (!_disposed) KeyDown?.Invoke(vk, mods); });
+                }
             }
+            else if (nCode >= 0 && (int)wParam is Native.WM_KEYUP or Native.WM_SYSKEYUP)
+                _held.Remove(Marshal.ReadInt32(lParam));
         }
         catch { }
         return Native.CallNextHookEx(IntPtr.Zero, nCode, wParam, lParam);
@@ -99,15 +108,34 @@ public sealed class InputHooks : IDisposable
     // GetAsyncKeyState, not GetKeyState: GetKeyState is per-thread and only sees input our own UI thread received, which is stale while another app has focus.
     static bool Down(int vk) => (Native.GetAsyncKeyState(vk) & 0x8000) != 0;
 
-    static KeyMods ReadMods()
+    static KeyMods ReadMods(int vk)
     {
         var m = KeyMods.None;
         if (Down(0x11)) m |= KeyMods.Ctrl;
         if (Down(0x12)) m |= KeyMods.Alt;
         if (Down(0x10)) m |= KeyMods.Shift;
         if (Down(0x5B) || Down(0x5C)) m |= KeyMods.Win;
-        if (Down(0xA5)) m |= KeyMods.AltGr;
+        if ((m & (KeyMods.Ctrl | KeyMods.Alt)) == (KeyMods.Ctrl | KeyMods.Alt) && TypesCharacter(vk, (m & KeyMods.Shift) != 0)) m |= KeyMods.AltGr;
         return m;
+    }
+
+    // shortcut: right Alt on a US layout is reported as plain Alt, no AltGr layout to tell apart.
+    static bool TypesCharacter(int vk, bool shift)
+    {
+        try
+        {
+            var front = Native.GetForegroundWindow();
+            if (front == IntPtr.Zero) return true;   // no window in front: unsure, no badge
+            var layout = Native.GetKeyboardLayout(Native.GetWindowThreadProcessId(front, out _));
+            var state = new byte[256];
+            state[0x11] = state[0x12] = state[0xA2] = state[0xA5] = 0x80;
+            if (shift) state[0x10] = 0x80;
+            var buf = new char[8];
+            // Flag 0x4: don't touch the keyboard state, so dead keys (´ ^) still combine with the next letter.
+            var n = Native.ToUnicodeEx((uint)vk, Native.MapVirtualKeyEx((uint)vk, 0, layout), state, buf, buf.Length, 0x4, layout);
+            return n < 0 || n > 0 && !char.IsControl(buf[0]);
+        }
+        catch { return true; } // unsure: no badge
     }
 
     public void Dispose()

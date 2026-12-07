@@ -47,10 +47,15 @@ public partial class LibraryWindow : Window
         Closing += (_, e) =>
         {
             // The dialog may veto (discard prompt) or still be winding down an export; keep the Library open until it is gone.
-            if (_makeVideo is { IsLoaded: true } mv)
+            if (_makeVideo is { } mv)
             {
+                var exporting = mv.Exporting;   // read before Close(): an idle dialog closes synchronously
                 mv.Close();
-                if (mv.IsLoaded) e.Cancel = true;
+                if (_makeVideo is not null)     // still open: winding down an export, or the user kept the clips
+                {
+                    e.Cancel = true;
+                    _closeWhenDialogGone = exporting;   // only an export wind-down closes the Library by itself
+                }
             }
         };
         Closed += (_, _) =>
@@ -288,12 +293,13 @@ public partial class LibraryWindow : Window
     }
 
     WalkthroughWindow? _makeVideo;
+    bool _closeWhenDialogGone;
 
     void MakeVideo_Click(object sender, RoutedEventArgs e)
     {
         var sel = Selected;
         if (sel.Count < 2) return;
-        if (_makeVideo is { IsLoaded: true } open)
+        if (_makeVideo is { } open)
         {
             if (open.WindowState == WindowState.Minimized) open.WindowState = WindowState.Normal;
             open.Activate();
@@ -312,6 +318,11 @@ public partial class LibraryWindow : Window
             return;
         }
         _makeVideo = new WalkthroughWindow(_app, ffmpeg, pictures, sel.Count(i => i.IsVideo), sel.Count(i => !i.IsVideo && i.Unreadable), Rescan) { Owner = this };
+        _makeVideo.Closed += (_, _) =>
+        {
+            _makeVideo = null;
+            if (_closeWhenDialogGone) Dispatcher.BeginInvoke(Close);   // posted: never Close() from inside another window's close
+        };
         _makeVideo.Show();
     }
 

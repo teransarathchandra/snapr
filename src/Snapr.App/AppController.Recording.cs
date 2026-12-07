@@ -7,6 +7,7 @@ using Snapr.App.Platform;
 using Snapr.App.Services;
 using Snapr.Core;
 using Snapr.Core.Recording;
+using Snapr.Core.Settings;
 
 namespace Snapr.App;
 
@@ -139,8 +140,12 @@ public sealed partial class AppController
         var fx = _settings.Effects;
         try
         {
-            _effects = new EffectsOverlay(screen, fx);
+            var hotkeys = new List<(uint, uint)>();
+            foreach (var s in PresetRules.AppHotkeys(_settings.Hotkeys).Concat(_settings.Presets.Select(p => p.Hotkey)))
+                if (!string.IsNullOrEmpty(s) && HotkeyGesture.TryParse(s, out var m, out var v)) hotkeys.Add((m, v));
+            _effects = new EffectsOverlay(screen, fx, hotkeys);
             _effects.Show();
+            CaptureService.BeforeGrab = _effects.Suppress;
             _hooks = InputHooks.Start(fx.HighlightCursor || fx.ShowClicks, fx.ShowShortcuts);
             _effects.Attach(_hooks);
         }
@@ -154,6 +159,7 @@ public sealed partial class AppController
 
     void StopEffects()
     {
+        CaptureService.BeforeGrab = null;
         _hooks?.Dispose();
         _hooks = null;
         _effects?.Close();

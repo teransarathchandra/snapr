@@ -99,4 +99,11 @@ public class ReplaceTextTests
         Assert.Equal("Comic Sans MS", TextFonts.For("Comic Sans MS")[0]);
         Assert.Equal(9, TextFonts.For("Comic Sans MS").Count);
     }
+
+    [Theory]
+    [InlineData(0x00FFFFFFu, false)]
+    [InlineData(0x7FFFFFFFu, false)]
+    [InlineData(0x80FFFFFFu, true)]
+    [InlineData(0xFF000000u, true)]
+    public void IsSolid_needs_alpha_128(uint argb, bool expected) => Assert.Equal(expected, ReplaceText.IsSolid(argb));
 }

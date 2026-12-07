@@ -20,4 +20,7 @@ public static class StartupEntry
             null => current is null || same ? StartupChange.None : StartupChange.Write,
         };
     }
+
+    /// <summary>Task Manager's StartupApproved value: first byte even (02, 06) = enabled, odd (03, 07) = disabled; missing = enabled.</summary>
+    public static bool IsApproved(byte[]? data) => data is not { Length: > 0 } || (data[0] & 1) == 0;
 }

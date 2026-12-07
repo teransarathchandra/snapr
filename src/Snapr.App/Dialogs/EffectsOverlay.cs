@@ -17,9 +17,13 @@ public sealed class EffectsOverlay : Window
     readonly Rct _area; // physical screen pixels
     readonly RecordingEffects _effects;
     readonly EffectsLayer _layer;
+    readonly IReadOnlyCollection<(uint Modifiers, uint Vk)> _hotkeys;
+    readonly SuppressCount _suppress;
 
-    public EffectsOverlay(Rct screenArea, RecordingEffects effects)
+    public EffectsOverlay(Rct screenArea, RecordingEffects effects, IReadOnlyCollection<(uint Modifiers, uint Vk)> hotkeys)
     {
+        _hotkeys = hotkeys;
+        _suppress = new(() => { Visibility = Visibility.Hidden; UpdateLayout(); Native.DwmFlush(); Native.DwmFlush(); }, () => Visibility = Visibility.Visible);
         DarkTitleBar.Attach(this);
         _area = screenArea;
         _effects = effects;
@@ -36,6 +40,9 @@ public sealed class EffectsOverlay : Window
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => { Reshape(); Move(); });
         Closed += (_, _) => _layer.Stop();
     }
+
+    /// <summary>Hides the overlay until the returned token is disposed (so a grab doesn't include it).</summary>
+    public IDisposable Suppress() => _suppress.Enter();
 
     protected override void OnSourceInitialized(EventArgs e)
     {
@@ -65,7 +72,8 @@ public sealed class EffectsOverlay : Window
     {
         Action<int, int>? moved = _effects.HighlightCursor ? _layer.OnMoved : null;
         Action<int, int, MouseButton>? clicked = _effects.ShowClicks ? _layer.OnClicked : null;
-        Action<int, KeyMods>? key = _effects.ShowShortcuts ? _layer.OnKey : null;
+        Action<int, KeyMods>? key = _effects.ShowShortcuts ? OnKey : null;
+        Action<int>? held = _effects.ShowShortcuts ? _layer.OnHeld : null;
         if (moved is not null)
         {
             hooks.Moved += moved;
@@ -73,12 +81,20 @@ public sealed class EffectsOverlay : Window
         }
         if (clicked is not null) hooks.Clicked += clicked;
         if (key is not null) hooks.KeyDown += key;
+        if (held is not null) hooks.KeyHeld += held;
         Closed += (_, _) =>
         {
             if (moved is not null) hooks.Moved -= moved;
             if (clicked is not null) hooks.Clicked -= clicked;
             if (key is not null) hooks.KeyDown -= key;
+            if (held is not null) hooks.KeyHeld -= held;
         };
+    }
+
+    void OnKey(int vk, KeyMods mods)
+    {
+        if (KeyBadge.IsHotkey(mods, vk, _hotkeys)) return;
+        _layer.OnKey(vk, mods);
     }
 
     sealed class EffectsLayer(Rct area, RecordingEffects effects) : FrameworkElement
@@ -117,6 +133,16 @@ public sealed class EffectsOverlay : Window
         {
             if (KeyBadge.Format(mods, vk) is not { } label) return;
             _badge = KeyBadge.Merge(_badge, label, Now);
+            _badgeVk = vk;
+            Subscribe();
+        }
+
+        int _badgeVk = -1;   // the key the badge is for: only its own repeats keep it up
+
+        public void OnHeld(int vk)
+        {
+            if (vk != _badgeVk || _badge is not { } b || Now - b.ShownAt > KeyBadge.Hold) return;
+            _badge = b with { ShownAt = Now };
             Subscribe();
         }
 

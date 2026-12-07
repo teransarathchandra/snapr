@@ -55,4 +55,27 @@ public class RecordingEffectsTests
         Assert.Equal(44, end.Diameter, 6);
         Assert.Equal(0, end.Opacity, 6);
     }
+
+    [Fact]
+    public void IsHotkey_matches_exact_modifiers_and_key() =>
+        Assert.True(KeyBadge.IsHotkey(KeyMods.Ctrl | KeyMods.Shift, 0x2C, [(6u, 0x2Cu)]));
+
+    [Fact]
+    public void IsHotkey_extra_modifier_is_not_a_match() =>
+        Assert.False(KeyBadge.IsHotkey(KeyMods.Ctrl | KeyMods.Shift | KeyMods.Alt, 0x2C, [(6u, 0x2Cu)]));
+
+    [Fact]
+    public void IsHotkey_ignores_AltGr_flag() =>
+        Assert.True(KeyBadge.IsHotkey(KeyMods.Ctrl | KeyMods.Alt | KeyMods.AltGr, 0x2C, [(3u, 0x2Cu)]));
+
+    [Fact]
+    public void IsHotkey_plain_key() => Assert.True(KeyBadge.IsHotkey(KeyMods.None, 0x7B, [(0u, 0x7Bu)]));
+
+    [Fact]
+    public void IsHotkey_ignores_high_modifier_bits() =>
+        Assert.True(KeyBadge.IsHotkey(KeyMods.Ctrl, 0x41, [(0x4002u, 0x41u)]));   // MOD_NOREPEAT | MOD_CONTROL
+
+    [Fact]
+    public void IsHotkey_other_key_or_empty_list() =>
+        Assert.False(KeyBadge.IsHotkey(KeyMods.Ctrl, 0x41, [(2u, 0x42u)]) || KeyBadge.IsHotkey(KeyMods.Ctrl, 0x41, []));
 }

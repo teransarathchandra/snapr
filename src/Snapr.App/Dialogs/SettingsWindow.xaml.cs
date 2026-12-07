@@ -33,7 +33,7 @@ public partial class SettingsWindow : Window
         MaxHeight = SystemParameters.WorkArea.Height;
         Icon = AppIcon.Render(64);
         var s = app.Settings;
-        StartupCheck.IsChecked = ReadStartup();
+        StartupCheck.IsChecked = _startupWasOn = ReadStartup();
         UpdateCheckBox.IsChecked = s.CheckForUpdates;
         ImageHotkey.Text = s.Hotkeys.ImageCapture;
         ImageAltHotkey.Text = s.Hotkeys.ImageCaptureAlt;
@@ -314,10 +314,11 @@ public partial class SettingsWindow : Window
     }
 
     bool _startupReadFailed;   // unreadable Run key: Save must not touch it
+    bool _startupWasOn;        // off and left off: don't delete a Run value Task Manager merely disabled
 
     bool ReadStartup()
     {
-        try { return StartupService.Read() is not null; }
+        try { return StartupService.Read() is not null && StartupEntry.IsApproved(StartupService.ReadApproved()); }
         catch (Exception ex) when (StartupService.IsRegistryError(ex)) { _startupReadFailed = true; Log.Write("Start with Windows read failed", ex); return false; }
     }
 
@@ -344,9 +345,13 @@ public partial class SettingsWindow : Window
             return;
         }
         var ffmpeg = FfmpegBox.Text.Trim();
-        if (!_startupReadFailed && Environment.ProcessPath is { } exe)
+        if (!_startupReadFailed && (StartupCheck.IsChecked == true || _startupWasOn) && Environment.ProcessPath is { } exe)
         {
-            try { StartupService.Apply(StartupEntry.Decide(StartupCheck.IsChecked == true, StartupService.Read(), exe), exe); }
+            try
+            {
+                StartupService.Apply(StartupEntry.Decide(StartupCheck.IsChecked == true, StartupService.Read(), exe), exe);
+                if (StartupCheck.IsChecked == true) StartupService.Approve();
+            }
             catch (Exception ex) when (StartupService.IsRegistryError(ex))
             {
                 Log.Write("Start with Windows change failed", ex);

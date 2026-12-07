@@ -9,10 +9,25 @@ public static class StartupService
 {
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
+    const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+
     public static string? Read()
     {
         using var key = Registry.CurrentUser.OpenSubKey(RunKey);
         return key?.GetValue(StartupEntry.ValueName) as string;
+    }
+
+    public static byte[]? ReadApproved()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(ApprovedKey);
+        return key?.GetValue(StartupEntry.ValueName) as byte[];
+    }
+
+    /// <summary>Clears a Task Manager "Disabled" mark so a freshly ticked box actually starts Snapr.</summary>
+    public static void Approve()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(ApprovedKey, writable: true);
+        key?.DeleteValue(StartupEntry.ValueName, throwOnMissingValue: false);
     }
 
     public static void Apply(StartupChange change, string exePath)

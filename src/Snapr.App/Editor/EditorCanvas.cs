@@ -64,6 +64,7 @@ public sealed class EditorCanvas : Canvas
     IReadOnlyList<TextLine>? _replaceLines;
     Func<TextLine, (ShapeAnnotation Cover, TextAnnotation Text)>? _replaceBuild;
     int _replaceHover = -1;
+    int _replaceIndex = -1;           // line behind the open replace edit
     ShapeAnnotation? _replaceCover;   // non-null: the open text edit is a replace edit
     static readonly Brush ReplaceHoverFill = ImageIo.Brush("#303B82F6");
 
@@ -76,6 +77,7 @@ public sealed class EditorCanvas : Canvas
         _replaceBuild = build;
         _replaceHover = -1;
         InvalidateVisual();
+        RefreshCursor();
     }
 
     public void EndReplace()
@@ -85,6 +87,15 @@ public sealed class EditorCanvas : Canvas
         _replaceBuild = null;
         _replaceHover = -1;
         InvalidateVisual();
+        RefreshCursor();
+    }
+
+    // The cursor is otherwise only set on mouse move, so it would stay stale when the mode starts or ends under a still mouse.
+    void RefreshCursor()
+    {
+        if (!IsMouseOver) return;
+        var m = Mouse.GetPosition(this);
+        Cursor = Replacing ? (ReplaceLineAt(new Pt(m.X + View.X, m.Y + View.Y)) >= 0 ? Cursors.Hand : Cursors.Arrow) : ToolCursor;
     }
 
     int ReplaceLineAt(Pt p)
@@ -409,6 +420,7 @@ public sealed class EditorCanvas : Canvas
             if (ReplaceLineAt(p) is >= 0 and var i)
             {
                 var (cover, text) = _replaceBuild!(_replaceLines![i]);
+                _replaceIndex = i;
                 BeginTextEdit(text, isNew: true, cover);
             }
             return;
@@ -725,7 +737,19 @@ public sealed class EditorCanvas : Canvas
         _preview = null;
         var cover = _replaceCover;
         _replaceCover = null;
-        if (cover is not null && target is TextAnnotation replaced) Commit(_state.AddReplace(cover, replaced, box.Text));
+        if (cover is not null && target is TextAnnotation replaced)
+        {
+            Commit(_state.AddReplace(cover, replaced, box.Text));
+            // The line now has its replacement; drop it so it can't be covered twice.
+            if (_replaceLines is { } lines && _replaceIndex >= 0 && _replaceIndex < lines.Count)
+            {
+                _replaceLines = lines.Where((_, j) => j != _replaceIndex).ToArray();
+                _replaceHover = -1;
+                if (_replaceLines.Count == 0) EndReplace();
+                else RefreshCursor();
+            }
+            _replaceIndex = -1;
+        }
         else Commit((_textIsNew ? _state.Add(target) : _state).CommitText(target.Id, box.Text));
         InvalidateVisual();
     }

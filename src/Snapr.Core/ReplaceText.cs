@@ -50,6 +50,9 @@ public static class ReplaceText
         return limit == 0 ? 0 : Pixels(f, box).Count(c => Distance(c, bg) > limit);
     }
 
+    /// <summary>A cover in this colour hides the text: at least half opaque.</summary>
+    public static bool IsSolid(uint argb) => argb >> 24 >= 128;
+
     public static string Hex(uint argb) => $"#{argb:X8}";
 
     public static (ShapeAnnotation Cover, TextAnnotation Text) Objects(Rct cover, uint bg, TextAnnotation text)

@@ -26,4 +26,13 @@ public class StartupEntryTests
     [InlineData(null, Old, StartupChange.Write)]
     public void Decide(bool? wanted, string? current, StartupChange expected) =>
         Assert.Equal(expected, StartupEntry.Decide(wanted, current, Exe));
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(new byte[0], true)]
+    [InlineData(new byte[] { 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, true)]
+    [InlineData(new byte[] { 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, false)]
+    [InlineData(new byte[] { 6 }, true)]
+    [InlineData(new byte[] { 7 }, false)]
+    public void IsApproved_reads_task_manager_switch(byte[]? data, bool expected) => Assert.Equal(expected, StartupEntry.IsApproved(data));
 }

@@ -142,6 +142,8 @@ public sealed class WalkthroughWindow : Window
         _ = LoadThumbnailsAsync();
     }
 
+    public bool Exporting => _cts is not null;
+
     void OnClosing(object? sender, CancelEventArgs e)
     {
         _closeRequested = false;

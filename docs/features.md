@@ -41,11 +41,12 @@
 
 Turn screenshots into a walkthrough video.
 
-1. In the Library, select at least 2 pictures (videos in the selection are skipped).
+1. In the Library, select at least 2 pictures (videos and pictures Snapr can't read are skipped; the dialog says how many).
 2. Click **Make video…** on the toolbar, or right-click the selection and choose **Make video…**.
 3. For each step, set the **duration** (1–60 s, default 3) and, optionally, record a **voice clip** with **Rec**. Play it back with **▶**, delete it with **×**, and reorder steps with **↑** and **↓**.
 4. **Crossfade between steps** is on by default, so pictures fade into each other. Untick it for hard cuts.
 5. Click **Create video**. Voice clips use the microphone chosen in Settings → Video.
+   If the microphone chosen in Settings is missing, Snapr uses the default one and says so; with no microphone at all, Rec is turned off.
 
 Snapr makes a 1920×1080 MP4. Each picture is centred on a dark background and is never stretched or enlarged. The file is saved as `Snapr_Walkthrough_….mp4` in the videos folder, and Snapr opens it in the video editor. Needs [ffmpeg](https://ffmpeg.org/download.html).
 

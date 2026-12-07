@@ -15,6 +15,9 @@ public sealed record ScreenGrab(BitmapSource Image, int OriginX, int OriginY);
 
 public static class CaptureService
 {
+    /// <summary>Set while recording effects are on; hides the overlay for the pixel copy. Disposed even if the grab throws. UI thread only: grabs must stay on the UI thread while it is set.</summary>
+    public static Func<IDisposable>? BeforeGrab { get; set; }
+
     public static ScreenGrab GrabVirtualScreen(bool includeCursor)
     {
         int x = Native.GetSystemMetrics(Native.SM_XVIRTUALSCREEN), y = Native.GetSystemMetrics(Native.SM_YVIRTUALSCREEN);
@@ -25,6 +28,7 @@ public static class CaptureService
     /// <summary>GDI copy of a screen rectangle (screen pixels). Works for all monitors and DPI mixes because the process is PerMonitorV2-aware.</summary>
     public static BitmapSource Grab(int x, int y, int w, int h, bool includeCursor)
     {
+        using var _ = BeforeGrab?.Invoke();
         var screen = Native.GetDC(IntPtr.Zero);
         var memory = Native.CreateCompatibleDC(screen);
         var bitmap = Native.CreateCompatibleBitmap(screen, w, h);

@@ -287,7 +287,7 @@ public partial class EditorWindow
         else
         {
             Label("Colour");
-            SwatchRow(AnnotationGeometry.StyleOf(many[0], Board.CurrentStyle).Color, c => ChangeStyle(s => s with { Color = c }));
+            SwatchRow(many.Select(a => AnnotationGeometry.StyleOf(a, Board.CurrentStyle).Color).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() is [var only] ? only : null, c => ChangeStyle(s => s with { Color = c }));
         }
         var shadowable = many.Where(a => a is not (BlurAnnotation or HighlightAnnotation or SpotlightAnnotation)).ToArray();
         if (shadowable.Length > 0) CheckRow("Shadow", shadowable.All(a => a.Shadow), v => ChangeStyle(s => s with { Shadow = v }));
@@ -359,12 +359,12 @@ public partial class EditorWindow
     void Hint(string text) =>
         PropsPanel.Children.Add(new TextBlock { Text = text, Foreground = (Brush)FindResource("TextSecondaryBrush"), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
 
-    void SwatchRow(string current, Action<string> pick, IReadOnlyList<string>? colours = null, Func<string, string>? nameOf = null)
+    void SwatchRow(string? current, Action<string> pick, IReadOnlyList<string>? colours = null, Func<string, string>? nameOf = null)
     {
         var row = new WrapPanel();
         foreach (var c in colours ?? Swatches)
         {
-            var on = ColorText.WithAlpha(c, 0xFF) == ColorText.WithAlpha(current, 0xFF);
+            var on = current is not null && ColorText.WithAlpha(c, 0xFF) == ColorText.WithAlpha(current, 0xFF);
             var name = nameOf?.Invoke(c) ?? EditorPalette.Name(c);
             var swatch = new Button
             {

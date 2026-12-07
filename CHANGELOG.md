@@ -2,6 +2,18 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Recording badge: no badge when Ctrl + Alt or AltGr types a character, none for Snapr's own hotkeys, and a held key no longer counts up.
+- Click and key effects no longer appear in screenshots taken during a recording.
+- Replace text: edited lines lose their outline, the cursor updates straight away, closing the editor ends the mode, and lines on a transparent background are skipped.
+- Mixed colours in a multi-selection no longer show one colour as picked.
+- Make video: a double-click opens one dialog, and closing the Library during an export closes both when it ends.
+- Start with Windows: Settings shows the Task Manager switch, and ticking the box turns it back on.
+- Installer: a failed install removes the startup entry again, and uninstalling leaves a portable copy's startup entry alone.
+
 ## [0.4.0] - 2026-12-07
 
 ### Added

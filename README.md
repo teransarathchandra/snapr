@@ -31,9 +31,6 @@ Download `Snapr.exe` and run it, or install `Snapr.msi`. No admin rights either 
 
 **Prefer an installer?** Double-click `Snapr.msi`, choose **Next**, accept the licence and choose **Install**. It is per user, so no admin rights are needed. It adds a Start Menu entry and starts Snapr with Windows; turn that off in Settings → General. Uninstall from Windows Settings and your settings and captures are kept.
 
-> [!NOTE]
-> Both files are unsigned, so Windows SmartScreen may say "Windows protected your PC". Choose **More info → Run anyway**.
-
 ### 2 · Capture and annotate
 
 Press <kbd>Print Screen</kbd>, drag an area, then add arrows, text and numbered steps. Everything stays editable.
@@ -74,13 +71,13 @@ The full list is in [docs/features.md](docs/features.md).
 
 ## Get started
 
-1. **[Download Snapr.exe](https://github.com/teransarathchandra/snapr/releases/latest/download/Snapr.exe)** and run it, or in PowerShell:
+1. **[Download Snapr.exe](https://github.com/teransarathchandra/snapr/releases/latest/download/Snapr.exe)** (portable) and run it, or **[Snapr.msi](https://github.com/teransarathchandra/snapr/releases/latest/download/Snapr.msi)** (installs per user with no admin rights, adds a Start Menu entry, and turns Start with Windows on). For the exe, in PowerShell:
    ```powershell
    curl.exe -LO https://github.com/teransarathchandra/snapr/releases/latest/download/Snapr.exe
    .\Snapr.exe
    ```
    > [!NOTE]
-   > Snapr.exe isn't code-signed yet, so on first run Windows SmartScreen may say "Windows protected your PC". Choose **More info → Run anyway**. You can check the download against `Snapr.exe.sha256` (or `Snapr.msi.sha256` for the installer) on the release page.
+   > Neither file is code-signed yet, so on first run Windows SmartScreen may say "Windows protected your PC". Choose **More info → Run anyway**. You can check the download against `Snapr.exe.sha256` (or `Snapr.msi.sha256` for the installer) on the release page.
 2. Snapr starts in the tray. Press <kbd>Print Screen</kbd> and drag an area.
 
 **Needs:** Windows 10 1903+ or Windows 11 (x64). Video recording also needs [ffmpeg](https://ffmpeg.org/download.html) on your `PATH` (or set its location in Settings).

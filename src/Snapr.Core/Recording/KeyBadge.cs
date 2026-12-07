@@ -46,6 +46,13 @@ public static class KeyBadge
         return string.Join(" + ", parts);
     }
 
+    /// <summary>True when the key with these modifiers is one of Snapr's hotkeys (RegisterHotKey flags: Alt 1, Ctrl 2, Shift 4, Win 8).</summary>
+    public static bool IsHotkey(KeyMods mods, int vk, IReadOnlyCollection<(uint Modifiers, uint Vk)> hotkeys)
+    {
+        uint m = (mods.HasFlag(KeyMods.Alt) ? 1u : 0) | (mods.HasFlag(KeyMods.Ctrl) ? 2u : 0) | (mods.HasFlag(KeyMods.Shift) ? 4u : 0) | (mods.HasFlag(KeyMods.Win) ? 8u : 0);
+        return hotkeys.Any(h => (h.Modifiers & 0xF) == m && h.Vk == (uint)vk);
+    }
+
     public static (string Label, int Count, double ShownAt) Merge((string Label, int Count, double ShownAt)? current, string label, double now, double hold = Hold) =>
         current is { } c && c.Label == label && now - c.ShownAt <= hold ? (label, c.Count + 1, now) : (label, 1, now);
 

@@ -723,6 +723,8 @@ public partial class EditorWindow : Window
                 if (lines.Count == 0) { ShowNotice("Snapr couldn't find any text here."); return; }
                 var frame = ImageIo.ToFrame(image);
                 var placed = lines.Select(l => ReplaceText.Offset(l, area.X, area.Y)).ToArray();
+                placed = placed.Where(l => ReplaceText.IsSolid(ReplaceText.Background(frame, ReplaceText.LineBox(l)))).ToArray();
+                if (placed.Length == 0) { ShowNotice("Replace text needs a solid background behind the text."); return; }
                 SetTool(ToolKind.Move);
                 Board.Select(null);
                 Board.BeginReplace(placed, line => ReplaceTextService.Build(frame, line));
@@ -1126,6 +1128,7 @@ public partial class EditorWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         Board.CommitTextEditor();
+        Board.EndReplace();
         FlushAutosave();
         if (_allowClose) return;
         e.Cancel = true;   // closing only hides; Snapr keeps running in the tray
